@@ -13,6 +13,9 @@
 
 app_t app;
 
+// Rate-limit WiFi reconnect attempts while the connection is offline
+static unsigned long lastWifiReconnectAttempt = 0;
+
 /**
  * @brief Init all the app related variables
  * 
@@ -37,6 +40,7 @@ void app_init(void){
  * 
  */
 void app_ota_init(void){
+#ifdef DO_OTA_UPDATE
  // No authentication by default
   // ArduinoOTA.setPassword("admin");
 
@@ -71,6 +75,7 @@ void app_ota_init(void){
     });
 
   ArduinoOTA.begin();
+#endif
 }
 
 /**
@@ -79,11 +84,29 @@ void app_ota_init(void){
  */
 void app_loop(void){
   M5.update();
+
+  // Reconnect WiFi if the connection drops, and update the app state when it returns
+  if(wifi_check_connection_status() == OFFLINE){
+    if(app.WiFiOnline == ONLINE){
+      app.WiFiOnline = OFFLINE;
+      PRINT("WiFi disconnected")
+    }
+    if(millis() - lastWifiReconnectAttempt > WIFI_RECONNECT_PERIOD_MS){
+      lastWifiReconnectAttempt = millis();
+      WiFi.reconnect();
+    }
+  }else if(app.WiFiOnline == OFFLINE){
+    app.WiFiOnline = ONLINE;
+    app.WiFiLocalIP = WiFi.localIP().toString();
+    PRINT("WiFi reconnected")
+  }
   if(app.flags.launchOTA){
       app.flags.launchOTA = 0;
+#ifdef DO_OTA_UPDATE
       wdt_config_hal(WDT_VERY_LONG_TIMEOUT);
       ArduinoOTA.handle();
       wdt_config_hal(WDT_SHORT_TIMEOUT);
+#endif
   }
   if(app.flags.readBME){
     app.flags.readBME = 0;

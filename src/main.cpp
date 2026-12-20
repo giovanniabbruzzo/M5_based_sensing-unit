@@ -96,7 +96,7 @@ void loop() {
  * 
  */
  void timer_process(void){
-  #ifdef OTA
+  #ifdef DO_OTA_UPDATE
    // Reset the timer and execute the function
    if(!app.timers.OTAUpdateTimer){
     app.timers.OTAUpdateTimer = OTA_UPDATE_POLL_PERIOD_MS;

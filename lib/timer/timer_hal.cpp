@@ -28,7 +28,7 @@ void timer_init(void){
   timerAlarmWrite(timer, 1000, true); // Set timer every 1 ms
   timerAlarmEnable(timer);
   // Timers variable
-#ifdef OTA
+#ifdef DO_OTA_UPDATE
   app.timers.OTAUpdateTimer = OTA_UPDATE_POLL_PERIOD_MS;
 #endif
   app.timers.generalTestTimer = 0;
@@ -47,7 +47,7 @@ void timer_monitor(void){
   if (timerFiredFlag) {
     portENTER_CRITICAL(&timerMux);
     timerFiredFlag = 0;
-#ifdef OTA
+#ifdef DO_OTA_UPDATE
     if(app.timers.OTAUpdateTimer){
       app.timers.OTAUpdateTimer--;
     }

@@ -17,7 +17,5 @@ bool wifi_hal_handle_connect(const char* ap_ssid, const char* ap_psk){
 }
 
 online_state_t wifi_check_connection_status(void){
-    //TODO 
-    delay(1);
-    return OFFLINE;
+    return (WiFi.status() == WL_CONNECTED) ? ONLINE : OFFLINE;
 }

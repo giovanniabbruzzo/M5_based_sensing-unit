@@ -19,10 +19,7 @@
 #include "esp_wdt_hal.h" // WDT
 #include "app.h"
 #include "wifi_manger_hal.h" // WiFi Manager
-#ifdef OTA
-#include <ArduinoOTA.h>
-#endif
-#ifdef ARDUINO_ORA
+#ifdef DO_OTA_UPDATE
 #include <ArduinoOTA.h>
 #endif
 #ifdef MATH

@@ -15,12 +15,12 @@
 #include <Arduino.h>
 
 // Defines
-#define OTA
+// #define DO_OTA_UPDATE
 // #define MATH
 
 #define FW_VERSION_MAJOR 0
 #define FW_VERSION_MINOR 1
-#define FW_VERSION_PATCH 2
+#define FW_VERSION_PATCH 3
 
 #define SERIAL_DEBUG
 
@@ -55,7 +55,7 @@
 #define SERIAL_DEBUGS
 
 // Difines the periods for every timer, all in ms
-#ifdef OTA
+#ifdef DO_OTA_UPDATE
 #define OTA_UPDATE_POLL_PERIOD_MS 125
 #endif
 #define BME_POLLING_PERIOD_MS 60*1000
@@ -73,7 +73,7 @@ typedef enum{
 
 // Add here all the timers and then init then in timer_init() func
 struct timers_t {
-#ifdef OTA
+#ifdef DO_OTA_UPDATE
 	volatile uint64_t OTAUpdateTimer;
 #endif
 	volatile uint64_t generalTestTimer;

@@ -29,3 +29,15 @@ void display_clear(void);
 void display_println(const char *s);
 void display_process(void);
 void display_monitor(void);
+
+// WiFi reset display states
+typedef enum {
+    DISPLAY_WIFI_RESET_NONE = 0,
+    DISPLAY_WIFI_RESET_CONFIRM,
+    DISPLAY_WIFI_RESET_INSTRUCTIONS
+} display_wifi_reset_state_t;
+
+display_wifi_reset_state_t display_wifi_reset_state(void);
+void display_wifi_reset_prompt(void);
+void display_wifi_reset_instructions(void);
+void display_wifi_reset_cancel(void);

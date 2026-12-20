@@ -15,6 +15,9 @@ extern app_t app;
 
 TFT_eSprite disp(&M5.Lcd);
 
+static display_wifi_reset_state_t wifiResetDisplayState = DISPLAY_WIFI_RESET_NONE;
+static unsigned long wifiResetPromptStart = 0;
+
 /**
  * @brief Init display
  * 
@@ -49,11 +52,83 @@ void display_println(const char *s){
     disp.pushSprite(0, 0);
 }
 
+display_wifi_reset_state_t display_wifi_reset_state(void){
+    return wifiResetDisplayState;
+}
+
+/**
+ * @brief Show the WiFi reset confirmation screen
+ *
+ */
+void display_wifi_reset_prompt(void){
+    wifiResetDisplayState = DISPLAY_WIFI_RESET_CONFIRM;
+    wifiResetPromptStart = millis();
+    app.flags.updateDisplay = 0;
+    app.flags.setDisplayOff = 0;
+    app.flags.setDisplayOn = 1;
+    app.flags.displayAutoTurnOffFlag = 0;
+
+    disp.fillRect(0,0,disp.width(),disp.height(),BG_COLOR1);
+    disp.setTextColor(TXT_COLOR);
+    disp.setTextSize(TXT_FONT_SIZE);
+    disp.setTextWrap(true);
+    disp.setCursor(10,10);
+    disp.println("WiFi reset requested");
+    disp.println("Press once button A to confirm WiFi reset or press button C to cancel reset.");
+    disp.println("If no press is done for 30 seconds then the wifi is not reset.");
+    disp.pushSprite(0, 0);
+}
+
+/**
+ * @brief Show the config portal credentials after WiFi reset is confirmed
+ *
+ */
+void display_wifi_reset_instructions(void){
+    wifiResetDisplayState = DISPLAY_WIFI_RESET_INSTRUCTIONS;
+    app.flags.updateDisplay = 0;
+
+    disp.fillRect(0,0,disp.width(),disp.height(),BG_COLOR1);
+    disp.setTextColor(TXT_COLOR);
+    disp.setTextSize(TXT_FONT_SIZE);
+    disp.setTextWrap(true);
+    disp.setCursor(10,10);
+    disp.println("WiFi reset started");
+    disp.println("Connect to this WiFi SSID:");
+    disp.println(WIFI_RESET_AP_SSID);
+    disp.println("Password:");
+    disp.println(WIFI_RESET_AP_PASSWORD);
+    disp.println("Then open http://192.168.4.1");
+    disp.println("and enter your new WiFi credentials.");
+    disp.pushSprite(0, 0);
+}
+
+/**
+ * @brief Leave the WiFi reset screen and restore the normal display
+ *
+ */
+void display_wifi_reset_cancel(void){
+    wifiResetDisplayState = DISPLAY_WIFI_RESET_NONE;
+    app.flags.updateDisplay = 1;
+    app.flags.setDisplayOff = 0;
+    app.flags.setDisplayOn = 1;
+}
+
 /**
  * @brief Process the display data if flag set
  * 
  */
 void display_process(void){
+    // Keep the WiFi reset screens visible and cancel the confirmation after 30 s
+    if(wifiResetDisplayState == DISPLAY_WIFI_RESET_CONFIRM){
+        if(millis() - wifiResetPromptStart > WIFI_RESET_PROMPT_TIMEOUT_MS){
+            display_wifi_reset_cancel();
+        }
+        return;
+    }
+    if(wifiResetDisplayState == DISPLAY_WIFI_RESET_INSTRUCTIONS){
+        return;
+    }
+
     if(app.flags.updateDisplay && app.displayState){
         if((app.clock.h < 7) && !app.flags.displayAutoTurnOffFlag){
             app.flags.displayAutoTurnOffFlag = 1;

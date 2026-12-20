@@ -15,4 +15,5 @@
 #define WIFI_RECONNECT_PERIOD_MS 60*1000 // Delay between reconnect attempts while offline
 
 bool wifi_hal_handle_connect(const char* ap_ssid, const char* ap_psk);
+bool wifi_hal_reset_and_connect(const char* ap_ssid, const char* ap_psk);
 online_state_t wifi_check_connection_status(void);

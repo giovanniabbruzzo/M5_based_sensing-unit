@@ -65,6 +65,11 @@
 #define DISPLAY_OFF_TIMEOUT_TIME_MS 5*60*1000
 #define MQTT_SEND_PERIOD_MS 60*1000
 
+// WiFi reset via long press of button C
+#define WIFI_RESET_AP_SSID "M5_UNIT_WIFI_AP"
+#define WIFI_RESET_AP_PASSWORD "pasd%gs0"
+#define WIFI_RESET_PROMPT_TIMEOUT_MS 30*1000
+
 // Define all the enums structures
 typedef enum{
 	OFFLINE,

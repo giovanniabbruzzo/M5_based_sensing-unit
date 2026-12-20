@@ -33,7 +33,7 @@ void setup() {
   wdt_config_hal(WDT_VERY_LONG_TIMEOUT);
   app_init();
   timer_init();
-  if(wifi_hal_handle_connect("TEMP_AP","")){
+  if(wifi_hal_handle_connect(WIFI_RESET_AP_SSID, WIFI_RESET_AP_PASSWORD)){
     app.WiFiOnline = ONLINE;
     app.WiFiMacAddress = String(WiFi.macAddress());
     app.WiFiLocalIP = WiFi.localIP().toString();

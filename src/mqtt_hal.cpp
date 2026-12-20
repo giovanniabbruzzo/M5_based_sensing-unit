@@ -24,14 +24,23 @@ int mqtt_init(void){
     PRINTLN("Connecting to MQTT broker...");
     if (client.connect("M5_unit_1", mqtt_user, mqtt_password )) {
         PRINTLN("Connected to MQTT broker");
-        // Subscribe
-        client.subscribe(mqtt_sub_topic);
+        // Subscribe only if a valid topic is configured (empty = no command channel)
+        if (strlen(mqtt_sub_topic) > 0) {
+            client.subscribe(mqtt_sub_topic);
+        } else {
+            PRINTLN("No mqtt_sub_topic set, skipping subscription");
+        }
     } else {
       PRINT("Failed with state ");
       PRINT(client.state());
       return -1;
     }
   }
+  // Send the first message almost immediately after boot. timer_process()
+  // runs before app_loop() in each loop, so use a short non-zero delay:
+  // the first BME reading happens in app_loop() before the timer expires,
+  // and then the normal timer logic sends and resets itself to 60 s.
+  app.timers.mqttSendTimer = 100;
   return 0;
 }
 

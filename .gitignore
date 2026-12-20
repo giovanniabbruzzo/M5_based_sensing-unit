@@ -34,3 +34,4 @@
 .vscode/*
 .pio/build/*
 src/secrets.cpp
+compile_commands.json

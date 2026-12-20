@@ -17,10 +17,20 @@ extern app_t app;
 #define OUTPUT_GAIN 300
 
 const char* ntpServer = "europe.pool.ntp.org";
-const long  gmtOffset_sec = 3600;
-const int   daylightOffset_sec = 0;
+// POSIX TZ string for London (UK) with DST
+// GMT0BST,M3.5.0/1,M10.5.0/2
+// - GMT = winter time (UTC+0)
+// - BST = British Summer Time (UTC+1)
+// - M3.5.0/1 = clocks go forward last Sunday of March at 01:00
+// - M10.5.0/2 = clocks go back last Sunday of October at 02:00 (summer time)
+// Note: POSIX TZ uses inverted sign convention; BST offset omitted => one hour ahead of GMT
+const char* timezone_str = "GMT0BST,M3.5.0/1,M10.5.0/2";
 
 unsigned long int timeUpdated = millis();
+unsigned long int lastNtpSync = 0;
+
+// Re-sync with NTP every 6 hours to catch DST transitions and drift
+#define NTP_RESYNC_INTERVAL_MS (6 * 60 * 60 * 1000UL)
 
 RTC_TimeTypeDef RTCtime;
 RTC_DateTypeDef RTCDate;
@@ -73,6 +83,36 @@ void printLocalTime(){
 }
 
 void update_time(void){
+    // Periodically re-sync with NTP to catch DST transitions and correct drift
+    if((millis() - lastNtpSync) > NTP_RESYNC_INTERVAL_MS){
+        lastNtpSync = millis();
+        struct tm timeinfo;
+        if(getLocalTime(&timeinfo)){
+            // Check if the system time differs from the RTC
+            // If so, update the RTC
+            if(timeinfo.tm_hour != RTCtime.Hours || timeinfo.tm_min != RTCtime.Minutes){
+                PRINT("NTP re-sync: updating RTC from system time")
+                app.clock.h = timeinfo.tm_hour;
+                app.clock.m = timeinfo.tm_min;
+                app.clock.mDay = timeinfo.tm_mday;
+                app.clock.wDay = timeinfo.tm_wday;
+                app.clock.month = timeinfo.tm_mon + 1;
+                app.clock.year = 1900 + timeinfo.tm_year;
+
+                RTCtime.Hours = app.clock.h;
+                RTCtime.Minutes = app.clock.m;
+                RTCtime.Seconds = timeinfo.tm_sec;
+                M5.Rtc.SetTime(&RTCtime);
+
+                RTCDate.Year = app.clock.year;
+                RTCDate.Month = app.clock.month;
+                RTCDate.Date = app.clock.mDay;
+                RTCDate.WeekDay = app.clock.wDay;
+                M5.Rtc.SetDate(&RTCDate);
+            }
+        }
+    }
+
     if((millis() - timeUpdated) > 1000){
         timeUpdated = millis();
         // Now we take the time from the RTC
@@ -200,9 +240,17 @@ void alarm_init(void){
     mp3 = new AudioGeneratorMP3();
     mp3->begin(id3, out); 
 
-    configTime(gmtOffset_sec, daylightOffset_sec, ntpServer);
+    configTzTime(timezone_str, ntpServer);
+    // Wait for the initial NTP sync (up to 10 seconds)
+    struct tm timeinfo;
+    int retries = 0;
+    while(!getLocalTime(&timeinfo) && retries < 20){
+        delay(500);
+        retries++;
+    }
     printLocalTime();
     setupTimeRTC();
+    lastNtpSync = millis();
 }
 
 void alarm_start(void){
